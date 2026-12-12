@@ -50,7 +50,8 @@ const registerDocumentClasses = () => {
   CONFIG.Actor.documentClass = FOActor;
   CONFIG.Item.documentClass = FOItem;
   CONFIG.Combat.documentClass = FOCombat;
-  CONFIG.Combat.dataModels.cy = FOCombatModel;
+  CONFIG.Combat.dataModels.fomoria = FOCombatModel;
+  CONFIG.Combat.dataModels[CONST.BASE_DOCUMENT_TYPE] = FOCombatModel;
 };
 
 const registerSheets = () => {

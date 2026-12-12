@@ -20,48 +20,27 @@ export class FOCombatModel extends foundry.abstract.TypeDataModel {
     const updates = this.parent.turns.map((t) => {
       return {
         _id: t.id,
-        initiative: this.#getInitiative(this.#isFriendlyCombatant(t)),
+        initiative: this.#getInitiative(t.token?.disposition),
       };
     });
     await this.parent.updateEmbeddedDocuments("Combatant", updates);
   }
 
   addPartyInitiative(data) {
-    return data.map((item) => ({
-      ...item,
-      initiative: this.#getInitiative(
-        this.#isFriendly(
-          game.canvas?.tokens?.get(item.tokenId)?.document?.disposition
-        )
-      ),
-    }));
+    return data.map((combatant) => {
+      const scene = game.scenes.get(combatant.sceneId) ?? this.parent.scene;
+      const token = scene?.tokens.get(combatant.tokenId);
+      return { ...combatant, initiative: this.#getInitiative(token?.disposition) };
+    });
   }
 
-  #isFriendlyCombatant(combatant) {
-    if (combatant._token) {
-      // v8 compatible
-      return this.#isFriendly(combatant._token.system.disposition);
-    } else if (combatant.token.system?.disposition != null) {
-      // v9+
-      return this.#isFriendly(combatant.token.system.disposition);
-    } else if (combatant.token.disposition != null) {
-      // v12+
-      return this.#isFriendly(combatant.token.disposition);
-    }
-    return false;
-  }
-
-  #isFriendly(disposition) {
-    return disposition === 1;
-  }
-
-  #getInitiative(isFriendly) {
+  #getInitiative(disposition) {
     if (this.partyInitiative == null) {
       return null;
     }
 
     let result;
-    if (isFriendly) {
+    if (disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY) {
       result = this.partyInitiative >= 4;
     } else {
       result = this.partyInitiative <= 3;
@@ -71,22 +50,27 @@ export class FOCombatModel extends foundry.abstract.TypeDataModel {
   }
 }
 
-export class FOCombat extends Combat {
+export class FOCombat extends foundry.documents.Combat {
   /**
    * @inheritdoc
    */
-  static async create(data = {}, operation) {
-    // Always create with type: 'cy' so we can use the FOCombatModel
-    return super.create({ ...data, type: "fomoria" }, operation);
+  static createDocuments(data = [], operation = {}) {
+    return super.createDocuments(
+      data.map((combat) => ({ ...combat, type: combat.type ?? "fomoria" })),
+      operation
+    );
   }
 
   /**
-   * Rolls party initiative for the combat
+   * Rolls party initiative by default and individual initiative when given a formula.
    * @override
    */
-  async rollInitiative(ids, { updateTurn = true } = {}) {
-    // We only need to roll intiative once for all combatants, so grab the first id
-    const [id] = ids;
+  async rollInitiative(ids, options = {}) {
+    if (options.formula) {
+      return super.rollInitiative(ids, options);
+    }
+
+    const id = typeof ids === "string" ? ids : ids[0];
     const currentId = this.combatant?.id;
     if (!id) {
       return;
@@ -97,9 +81,9 @@ export class FOCombat extends Combat {
       return;
     }
 
-    await rollPartyInitiative(combatant.actor);
+    await rollPartyInitiative(combatant.actor, this);
 
-    if (updateTurn && currentId) {
+    if ((options.updateTurn ?? true) && currentId) {
       await this.update({
         turn: this.turns.findIndex((t) => t.id === currentId),
       });
@@ -112,9 +96,12 @@ export class FOCombat extends Combat {
    * @inheritdoc
    */
   async createEmbeddedDocuments(embeddedName, data = [], operation = {}) {
+    if (embeddedName === "Combatant") {
+      data = this.system.addPartyInitiative(data);
+    }
     return super.createEmbeddedDocuments(
       embeddedName,
-      this.system.addPartyInitiative(data),
+      data,
       operation
     );
   }

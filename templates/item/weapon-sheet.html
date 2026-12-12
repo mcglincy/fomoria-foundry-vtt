@@ -11,11 +11,7 @@
         </div>
         <div class="field-value">
           <select name="system.attackType">
-            {{#select data.system.attackType}} 
-              {{#each config.attackTypeKeys as |name type|}}
-                <option value="{{type}}">{{localize name}}</option>
-              {{/each}} 
-            {{/select}}
+            {{selectOptions config.attackTypeKeys selected=data.system.attackType localize=true}}
           </select>
         </div>
       </div>

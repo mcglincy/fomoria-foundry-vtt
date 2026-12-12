@@ -1,7 +1,7 @@
 import { showDice } from "../dice.js";
 import { rollFormula, showOutcomeRollCard } from "../utils.js";
 
-export async function rollPartyInitiative(actor) {
+export async function rollPartyInitiative(actor, combat = game.combat) {
   const initiativeRoll = new Roll("d6", {});
   await initiativeRoll.evaluate();
   await showDice(initiativeRoll);
@@ -20,29 +20,24 @@ export async function rollPartyInitiative(actor) {
   showOutcomeRollCard(actor, rollResult);
 
   // if a combat/encounter is happening, apply player/enemy ordering
-  if (game.combats && game.combat) {
-    await game.combat.system.setPartyInitiative(initiativeRoll.total);
+  if (combat) {
+    await combat.system.setPartyInitiative(initiativeRoll.total);
   }
 }
 
 export async function rollIndividualInitiative(actor) {
-  if (game.combats && game.combat) {
-    // there is an encounter started in the Combat Tracker
-    const combatant = game.combat.combatants.find(
-      (i) => i.system.actorId === actor.id
-    );
-    if (combatant) {
-      // the actor is part of the combat, so roll initiative
-      game.combat.rollInitiative(combatant.id);
-    } else {
-      // the actor hasn't been added to the combat
-      ui.notifications.warn(`${game.i18n.localize("FO.ActorNotInEncounter")}!`);
+  const combat = game.combat;
+  const formula = rollFormula("1d6", actor.system.abilities.agility.modified);
+  if (combat) {
+    const [combatant] = combat.getCombatantsByActor(actor);
+    if (!combatant) {
+      ui.notifications.warn("FO.ActorNotInEncounter", { localize: true });
+      return;
     }
-    return;
+    return combat.rollInitiative(combatant.id, { formula });
   }
 
   // no encounter going on, so just show chat cards
-  const formula = rollFormula("1d6", actor.system.abilities.agility.modified);
   const initiativeRoll = new Roll(formula);
   await initiativeRoll.evaluate();
   await showDice(initiativeRoll);

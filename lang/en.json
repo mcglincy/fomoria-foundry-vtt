@@ -1,5 +1,6 @@
 {
   "FO.ActorCreateMacro": "Actor Create Macro",
+  "FO.ActorNotInEncounter": "This actor isn't in the current encounter.",
   "FO.Add": "Add",
   "FO.AddGear": "Add Gear",
   "FO.Agility": "Agility",
