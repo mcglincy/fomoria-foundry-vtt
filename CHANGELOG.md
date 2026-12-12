@@ -1,11 +1,17 @@
+# 1.0.1
+
+- Fix bugs in initiative and weapon sheet.
+
 # 1.0.0
 
 - Foundry v14 compatibility.
 
 # 0.4.3
+
 - Fix missing packs.
 
 # 0.4.2
+
 - Add container item type.
 - Remake backpack and satchel as containers.
 - Fix containers on pregens.
